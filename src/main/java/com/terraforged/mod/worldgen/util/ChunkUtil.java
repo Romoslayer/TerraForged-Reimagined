@@ -78,11 +78,16 @@ public class ChunkUtil {
         return isCaveBiomeSection(SectionPos.blockToSectionCoord(QuartPos.toBlock(quartY)));
     }
 
-    public static void fillNoiseBiomes(ChunkAccess chunk, Source source, GeneratorResource resource) {
+    /**
+     * Fills the chunk's noise biomes (one per 4x4x4 cell). Up to 26.3 these were the chunk's biomes; 26.4
+     * keeps them in the proto chunk's {@code NoiseBiomeChunk} and upscales them to per-block biomes in the
+     * next stage, so the cells written here are the same cells as before.
+     */
+    public static void fillNoiseBiomes(ProtoChunk chunk, net.minecraft.world.level.chunk.PalettedContainerFactory containerFactory,
+                                       Source source, GeneratorResource resource) {
         var pos = chunk.getPos();
         int biomeX = QuartPos.fromBlock(pos.getMinBlockX());
         int biomeZ = QuartPos.fromBlock(pos.getMinBlockZ());
-        var heightAccessor = chunk.getHeightAccessorForGeneration();
 
         var biomeBuffer = resource.biomeBuffer2D;
         var caveBuffer = resource.caveBiomeBuffer2D;
@@ -102,18 +107,12 @@ public class ChunkUtil {
             }
         }
 
-        for (int i = heightAccessor.getMinSectionY(); i <= heightAccessor.getMaxSectionY(); ++i) {
-            var chunkSection = chunk.getSection(chunk.getSectionIndexFromSectionY(i));
-
-            // Only sections lying entirely within the band, so a section is never half one biome
-            // layer and half the other -- fillBiomesFromNoise fills the whole section from one
-            // resolver.
-            boolean deep = anyCaveBiome && isCaveBiomeSection(i);
-
-            // Now takes quart x/y/z rather than x/z; the buffer ignores position, but pass the
-            // section's own y so the call is at least self-consistent.
-            chunkSection.fillBiomesFromNoise(deep ? caveBuffer : biomeBuffer, 0, QuartPos.fromSection(i), 0);
-        }
+        // Only sections lying entirely within the band, so a section is never half one biome layer and half
+        // the other: the band test is per section, as it was when each section was filled from one buffer.
+        // The buffers ignore x/z beyond the cell within the chunk, which is all they are asked for.
+        boolean anyCave = anyCaveBiome;
+        chunk.fillNoiseBiomesFromNoise(containerFactory, (quartX, quartY, quartZ) ->
+                (anyCave && isCaveBiomeQuart(quartY) ? caveBuffer : biomeBuffer).getNoiseBiome(quartX, quartY, quartZ));
     }
 
     public static void fillChunk(int seaLevel, ChunkAccess chunk, TerrainData terrainData, FillerBlock filler, GeneratorResource resource) {

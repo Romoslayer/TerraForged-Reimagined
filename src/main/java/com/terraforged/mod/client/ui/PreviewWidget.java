@@ -36,8 +36,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -78,7 +83,7 @@ public class PreviewWidget extends AbstractWidget {
     private final Minecraft minecraft = Minecraft.getInstance();
     private final Identifier textureId;
     private final NativeImage image;
-    private final DynamicTexture texture;
+    private final TextureResources texture;
 
     private final HolderLookup.Provider registries;
     private final BiomeMapManager biomeMap;
@@ -126,9 +131,17 @@ public class PreviewWidget extends AbstractWidget {
         this.biomeMap = new BiomeMapManager(registries);
 
         this.image = new NativeImage(RESOLUTION, RESOLUTION, false);
-        this.texture = new DynamicTexture(() -> "terraforged-preview", image);
+        // 26.4 removed DynamicTexture. This is how vanilla's map textures are built now: a GPU texture the
+        // image is copied into on upload, registered under an id so blit can find it. Same sampler as
+        // DynamicTexture used (repeat, nearest).
+        var device = RenderSystem.getDevice();
+        var gpuTexture = device.createTexture(() -> "terraforged-preview",
+                GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM,
+                RESOLUTION, RESOLUTION, 1, 1);
+        this.texture = new TextureResources(gpuTexture, device.createTextureView(gpuTexture),
+                RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
         this.textureId = TerraForged.location("preview/" + java.util.UUID.randomUUID());
-        minecraft.getTextureManager().register(textureId, texture);
+        minecraft.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
     }
 
     /**
@@ -182,13 +195,16 @@ public class PreviewWidget extends AbstractWidget {
             }
         }
 
-        texture.upload();
+        image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
         shown = result;
         hoverPixel = -1;
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        // 26.4 passes the mouse position on the graphics rather than as arguments.
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         upload();
 
         var result = shown;
@@ -199,7 +215,7 @@ public class PreviewWidget extends AbstractWidget {
             return;
         }
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, textureId, getX(), getY(), 0F, 0F,
+        graphics.blit(GuiPipeline.TEXTURED, textureId, getX(), getY(), 0F, 0F,
                 width, height, RESOLUTION, RESOLUTION, RESOLUTION, RESOLUTION);
 
         extractInfo(graphics, result, mouseX, mouseY);
@@ -264,5 +280,7 @@ public class PreviewWidget extends AbstractWidget {
 
         minecraft.getTextureManager().release(textureId);
         texture.close();
+        // DynamicTexture owned and freed the image; now it is ours to free.
+        image.close();
     }
 }

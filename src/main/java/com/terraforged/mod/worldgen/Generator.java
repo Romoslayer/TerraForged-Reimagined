@@ -47,13 +47,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -66,6 +69,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import java.util.concurrent.Executor;
 
@@ -230,9 +234,9 @@ public class Generator extends ChunkGenerator implements IGenerator {
     }
 
     @Override
-    public void createStructures(RegistryAccess access, ChunkGeneratorStructureState state, StructureManager structures, ChunkAccess chunk, StructureTemplateManager templates, ResourceKey<Level> level) {
+    public CompletableFuture<ChunkAccess> createStructures(HolderGetter.Provider access, ChunkGeneratorStructureState state, StructureManager structures, ChunkAccess chunk, StructureTemplateManager templates, ResourceKey<Level> level) {
         terrainCache().hint(Seeds.get(state.getLevelSeed()), chunk.getPos());
-        super.createStructures(access, state, structures, chunk, templates, level);
+        return super.createStructures(access, state, structures, chunk, templates, level);
     }
 
     @Override
@@ -241,11 +245,19 @@ public class Generator extends ChunkGenerator implements IGenerator {
         super.createReferences(level, structureFeatures, chunk);
     }
 
+    /**
+     * 26.4 splits the biome stage in two: noise biomes (one per 4x4x4 cell, as chunks stored them before)
+     * and then the per-block biomes the chunk keeps, upscaled from those with the fuzzy zoom 26.3 applied on
+     * every read through {@code BiomeManager}. TerraForged places the noise biomes itself, as before; the
+     * upscale is vanilla's {@link ChunkGenerator#createBiomes}, which reads them back (this chunk's and its
+     * neighbours') from each chunk's {@code NoiseBiomeChunk}.
+     */
     @Override
-    public CompletableFuture<ChunkAccess> createBiomes(RandomState state, Blender blender, StructureManager structures, ChunkAccess chunk) {
+    public CompletableFuture<ChunkAccess> createNoiseBiomes(RandomState state, Blender blender, ProtoChunk chunk,
+                                                            PalettedContainerFactory containerFactory) {
         terrainCache().hint(seed, chunk.getPos());
         return CompletableFuture.supplyAsync(() -> {
-            ChunkUtil.fillNoiseBiomes(chunk, biomeSource, localResource.get());
+            ChunkUtil.fillNoiseBiomes(chunk, containerFactory, biomeSource, localResource.get());
             return chunk;
         }, ThreadPool.EXECUTOR);
     }
@@ -256,15 +268,19 @@ public class Generator extends ChunkGenerator implements IGenerator {
      * each step sees is unchanged: the near-surface Deep Caves pass still runs before surface rules (entrance
      * floors dressed) and the deep pass after them (deep floors bare rock). None of the three reads another
      * chunk, so running them back to back is equivalent to running them as separate stages.
+     *
+     * <p>26.4 went further and evaluates surface rules and carver masks inside the noise fill itself. That
+     * has no TerraForged equivalent (it fills from its own heightmap, and its caves are not vanilla carvers),
+     * so the three steps stay as they were; see {@code SurfaceDecorator} for the surface pass.
      */
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunkAccess, Blender blender, RandomState state,
-                                                       StructureManager structureManager, BiomeManager biomes,
+                                                       StructureManager structureManager,
                                                        @Nullable WorldGenRegion carverBiomeRegion,
                                                        Set<Holder<Biome>> possibleBiomes) {
         return terrainCache().combineAsync(ThreadPool.EXECUTOR, seed, chunkAccess, (chunk, terrainData) -> {
             fillFromNoise(chunk, terrainData, structureManager);
-            buildSurface(chunk, biomes, state);
+            buildSurface(chunk, state);
             applyCarvers(chunk, terrainData, structureManager);
             return chunk;
         });
@@ -293,10 +309,11 @@ public class Generator extends ChunkGenerator implements IGenerator {
      * that state carries an empty noise router ({@code ChunkMap}), so the preliminary surface the rules read is
      * 0 everywhere and they dress every column above roughly y=-5. That is what 26.2 actually did: its
      * attempt to feed TerraForged's heights into the noise chunk's cache never took effect, because the
-     * aquifer filled that cache first -- see {@code NoiseChunkUtil}.
+     * aquifer filled that cache first, so the injection never took effect. 26.4 still hands a non-vanilla
+     * generator an empty router ({@code RandomState#createForGenerator}), so the same holds.
      */
-    private void buildSurface(ChunkAccess chunk, BiomeManager biomes, RandomState state) {
-        biomeGenerator().surface(chunk, biomes, state, this);
+    private void buildSurface(ChunkAccess chunk, RandomState state) {
+        biomeGenerator().surface(chunk, state, this);
 
         // Only when the Bedrock Layer settings differ from their defaults; vanilla's floor otherwise.
         if (!settings.world.bedrockLayer.isVanilla()) {
@@ -388,8 +405,12 @@ public class Generator extends ChunkGenerator implements IGenerator {
         NaturalSpawner.spawnMobsForChunkGeneration(region, position, chunkPos, random);
     }
 
+    /**
+     * 26.4 removed {@code getBaseHeight}; this is the method every caller of it now goes through (up to 26.3
+     * {@code getFirstFreeHeight} only forwarded to it), so overriding it here keeps the old answer.
+     */
     @Override
-    public int getBaseHeight(int x, int z, net.minecraft.world.level.levelgen.Heightmap.Types types, LevelHeightAccessor levelHeightAccessor, RandomState state) {
+    public int getFirstFreeHeight(int x, int z, net.minecraft.world.level.levelgen.Heightmap.Types types, LevelHeightAccessor levelHeightAccessor, RandomState state) {
         var sample = terrainCache().getSample(seed, x, z);
 
         float scaledBase = levels.getScaledBaseLevel(sample.baseNoise);
@@ -416,31 +437,37 @@ public class Generator extends ChunkGenerator implements IGenerator {
         int height = levels.getHeight(scaledHeight);
         int surface = Math.max(base, height);
 
-        var states = new BlockState[surface];
-        Arrays.fill(states, 0, height, Blocks.STONE.defaultBlockState());
-        if (surface > height) {
-            Arrays.fill(states, height, surface, Blocks.WATER.defaultBlockState());
+        // The same column as before 26.4 (which took a BlockState[]): it starts at y=height, its first
+        // `height` entries are stone and the rest up to `surface` water. 26.4's column marks solid blocks as
+        // SOLID rather than naming them, and readers take SOLID as the default block, i.e. stone.
+        var column = new NoiseColumn(height, Math.max(surface, 0));
+        var water = Blocks.WATER.defaultBlockState();
+        for (int i = 0; i < surface; i++) {
+            if (i < height) {
+                column.setSolid(height + i);
+            } else {
+                column.setFluid(height + i, water);
+            }
         }
 
-        return new NoiseColumn(height, states);
+        return column;
     }
 
     @Override
-    public void addDebugScreenInfo(List<String> lines, RandomState state, BlockPos pos, SamplerContext samplerContext) {
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState state, BlockPos pos, SamplerContext samplerContext) {
         int seed = this.seed;
 
         var sample = biomeSource.getBiomeSampler().getSample();
         terrainCache().sample(seed, pos.getX(), pos.getZ(), sample);
         biomeSource.getBiomeSampler().sample(seed, pos.getX(), pos.getZ(), sample);
 
-        lines.add("");
-        lines.add("[TerraForged]");
-        lines.add("Terrain Type: " + sample.terrainType.getName());
-        lines.add("Climate Type: " + sample.climateType.name());
-        lines.add("Base Noise: " + sample.baseNoise);
-        lines.add("Height Noise: " + sample.heightNoise);
-        lines.add("Ocean Proximity: " + (1 - sample.continentNoise));
-        lines.add("River Proximity: " + (1 - sample.riverNoise));
+        // 26.4's debug screen takes label/value pairs rather than whole lines.
+        addFact.accept("TerraForged Terrain Type", sample.terrainType.getName());
+        addFact.accept("TerraForged Climate Type", sample.climateType.name());
+        addFact.accept("TerraForged Base Noise", String.valueOf(sample.baseNoise));
+        addFact.accept("TerraForged Height Noise", String.valueOf(sample.heightNoise));
+        addFact.accept("TerraForged Ocean Proximity", String.valueOf(1 - sample.continentNoise));
+        addFact.accept("TerraForged River Proximity", String.valueOf(1 - sample.riverNoise));
     }
 
     public static boolean isTerraForged(ChunkGenerator generator) {

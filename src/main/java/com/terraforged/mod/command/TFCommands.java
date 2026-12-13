@@ -26,8 +26,8 @@ package com.terraforged.mod.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -38,7 +38,6 @@ import com.terraforged.mod.worldgen.GeneratorPreset;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -57,13 +56,13 @@ public class TFCommands {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> root(String name) {
-        return Commands.literal(name).requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
+        return Commands.literal(name).requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> getLocateTerrainCommand() {
         return root("locateterrain")
                 .then(Arg.terrainType()
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("radius", IntegerArgument.integer(1))
                                 .executes(c -> locate(c, true)))
                         .executes(c -> locate(c, false)));
     }
@@ -72,9 +71,9 @@ public class TFCommands {
         var generator = GeneratorPreset.getGenerator(context.getSource().getLevel());
         if (generator == null) return Command.SINGLE_SUCCESS;
 
-        String name = StringArgumentType.getString(context, "terrain");
+        String name = StringArgument.getString(context, "terrain");
         var terrain = TerrainType.get(name);
-        int radius = withRadius ? IntegerArgumentType.getInteger(context, "radius") : 1;
+        int radius = withRadius ? IntegerArgument.getInteger(context, "radius") : 1;
 
         var player = context.getSource().getPlayerOrException();
         var at = player.blockPosition();

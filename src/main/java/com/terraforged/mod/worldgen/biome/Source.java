@@ -38,7 +38,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 
@@ -47,7 +47,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
-public class Source extends BiomeSource implements BiomeResolver {
+public class Source extends BiomeSource implements NoiseBiomeResolver {
     public static final MapCodec<Source> CODEC = new SourceCodec();
 
     protected int seed;
@@ -164,7 +164,7 @@ public class Source extends BiomeSource implements BiomeResolver {
      * {@code FixedBiomeSource} is.
      */
     @Override
-    public BiomeResolver createResolver(Climate.Sampler sampler) {
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
         return this;
     }
 

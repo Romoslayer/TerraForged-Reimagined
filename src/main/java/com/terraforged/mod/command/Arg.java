@@ -24,17 +24,19 @@
 
 package com.terraforged.mod.command;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.terraforged.engine.world.terrain.TerrainType;
 import com.terraforged.mod.TerraForged;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 
 public class Arg {
     public static RequiredArgumentBuilder<CommandSourceStack, String> terrainType() {
-        return Commands.argument("terrain", StringArgumentType.string()).suggests((context, builder) -> {
-            var registries = context.getSource().getServer().registryAccess();
+        return Commands.argument("terrain", StringArgument.string()).suggests(((ServerOnlyCustomSuggestion) (server, context, builder) -> {
+            // 26.4 only accepts vanilla suggestion types; a server-only one asks the server, as before.
+            var registries = server.registryAccess();
             var terrainTypes = registries.lookup(TerraForged.TERRAIN_TYPES.get());
             if (terrainTypes.isEmpty()) {
                 TerrainType.forEach(type -> builder.suggest(type.getName()));
@@ -42,6 +44,6 @@ public class Arg {
                 terrainTypes.get().forEach(type -> builder.suggest(type.getName()));
             }
             return builder.buildFuture();
-        });
+        }).toBrigadier());
     }
 }

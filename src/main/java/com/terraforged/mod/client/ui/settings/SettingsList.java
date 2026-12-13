@@ -101,7 +101,7 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Row>
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             graphics.text(font, text, getRowLeft(), getContentY() + getContentHeight() - font.lineHeight - 2, 0xFFFFFFFF, true);
         }
 
@@ -124,10 +124,10 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Row>
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
             widget.setWidth(getRowWidth());
             widget.setPosition(getRowLeft(), getContentY() + 2);
-            widget.extractRenderState(graphics, mouseX, mouseY, a);
+            widget.extractRenderState(graphics);
         }
 
         @Override

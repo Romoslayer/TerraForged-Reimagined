@@ -270,8 +270,8 @@ public final class StructureSpace {
 
     /** Whether a piece sits clear of the surface, measured at the column nearest its centre in this chunk. */
     private static boolean isUnderground(ChunkAccess chunk, BoundingBox box) {
-        int dx = Mth.clamp(((box.minX() + box.maxX()) >> 1) - chunk.getPos().getMinBlockX(), 0, 15);
-        int dz = Mth.clamp(((box.minZ() + box.maxZ()) >> 1) - chunk.getPos().getMinBlockZ(), 0, 15);
+        int dx = Math.clamp(((box.minX() + box.maxX()) >> 1) - chunk.getPos().getMinBlockX(), 0, 15);
+        int dz = Math.clamp(((box.minZ() + box.maxZ()) >> 1) - chunk.getPos().getMinBlockZ(), 0, 15);
         int surface = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, dx, dz);
         return box.maxY() < surface - UNDERGROUND_DEPTH;
     }
@@ -309,12 +309,9 @@ public final class StructureSpace {
         }
     }
 
+    /** The 4x4x4 cell (qx, y>>2, qz); 26.4 stores biomes per block, so the cell's 64 blocks. */
     private static void setBiome(ChunkAccess chunk, int qx, int y, int qz, Holder<Biome> biome) {
-        if (y < chunk.getMinY() || y > chunk.getMaxY()) return;
-        var section = chunk.getSection(chunk.getSectionIndex(y));
-        @SuppressWarnings("unchecked")
-        var container = (PalettedContainer<Holder<Biome>>) section.getBiomes();
-        container.set(qx, (y & 15) >> 2, qz, biome);
+        com.terraforged.mod.worldgen.util.BiomeCells.fill(chunk, qx * 4, y, qz * 4, biome);
     }
 
     /**

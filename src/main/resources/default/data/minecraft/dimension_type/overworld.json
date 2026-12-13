@@ -20,6 +20,7 @@
   "default_clock": "minecraft:overworld",
   "attributes": {
     "minecraft:visual/cloud_height": 300.0,
+    "minecraft:visual/has_sky_occluder": true,
     "minecraft:visual/fog_color": -4138753,
     "minecraft:visual/sky_color": -8869889,
     "minecraft:visual/ambient_light_color": -16119286,

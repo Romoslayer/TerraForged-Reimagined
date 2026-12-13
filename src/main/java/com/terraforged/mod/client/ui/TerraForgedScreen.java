@@ -618,7 +618,7 @@ public class TerraForgedScreen extends Screen {
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
                 graphics.text(font, label, getContentX() + 4, getContentY() + 5, 0xFFFFFFFF, true);
             }
 
@@ -639,8 +639,8 @@ public class TerraForgedScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
 
         // The two dark panels behind the page and the preview column.
         graphics.fill(leftX, contentTop, leftX + leftWidth, contentBottom, 0xA0000000);
@@ -648,8 +648,8 @@ public class TerraForgedScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.text(font, page.title(), leftX + 2, 12, 0xFFFFFFFF, true);
     }
 

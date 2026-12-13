@@ -173,7 +173,10 @@ public final class DeepCaves {
         // No spaghetti_2d term: see density(). Every noise is seeded from its own key, so leaving one out
         // does not shift any other.
 
-        var state = RandomState.create(noises, seed, overworld);
+        var noiseSettings = overworld.noiseSettings();
+        // 26.4 dropped RandomState.create(noises, seed, settings); this is what it did.
+        var state = new RandomState(noises, seed, overworld.useLegacyRandomSource(), overworld.noiseRouter(),
+                new net.minecraft.world.level.levelgen.VerticalAnchor.Context(noiseSettings.minY(), noiseSettings.height(), overworld.seaLevel()));
         // Order must match CHEESE, ENTRANCES, NOODLE.
         return new DeepCaves(seed, overworld.seaLevel(), new DensitySampler[]{
                 state.getSampler(cheese), state.getSampler(entrances), state.getSampler(noodle)},

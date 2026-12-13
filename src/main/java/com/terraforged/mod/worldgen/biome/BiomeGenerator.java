@@ -33,7 +33,6 @@ import com.terraforged.mod.worldgen.cave.NoiseCaveGenerator;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.RandomState;
 
@@ -54,8 +53,8 @@ public class BiomeGenerator {
         this.noiseCaveGenerator = new NoiseCaveGenerator(other.noiseCaveGenerator);
     }
 
-    public void surface(ChunkAccess chunk, BiomeManager biomes, RandomState state, Generator generator) {
-        surfaceDecorator.decorate(chunk, biomes, generator, state);
+    public void surface(ChunkAccess chunk, RandomState state, Generator generator) {
+        surfaceDecorator.decorate(chunk, generator, state);
         surfaceDecorator.decoratePost(chunk, generator);
     }
 

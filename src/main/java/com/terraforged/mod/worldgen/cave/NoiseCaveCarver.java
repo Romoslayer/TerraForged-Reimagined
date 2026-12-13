@@ -85,16 +85,15 @@ public class NoiseCaveCarver {
 
             var biome = carver.getBiome(x, z, config, generator);
 
-            carve(chunk, biome, dx, dz, bottom, top, surface, pos, carver.protection, x, z);
+            carve(chunk, biome, dx, dz, bottom, top, surface, pos, carver.protection, carver.biomeCells, x, z);
         }
     }
 
     private static void carve(ChunkAccess chunk, Holder<Biome> biome, int dx, int dz, int bottom, int top, int surface,
-                              BlockPos.MutableBlockPos pos, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> protection, int x, int z) {
+                              BlockPos.MutableBlockPos pos, java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> protection,
+                              com.terraforged.mod.worldgen.util.BiomeCells biomeCells, int x, int z) {
         var air = Blocks.AIR.defaultBlockState();
 
-        int biomeX = dx >> 2;
-        int biomeZ = dz >> 2;
         int maxBiomeY = (surface - 16) >> 2;
 
         for (int cy = bottom; cy <= top; cy++) {
@@ -124,13 +123,9 @@ public class NoiseCaveCarver {
 
             if ((cy >> 2) >= maxBiomeY) continue;
 
-            int biomeY = (cy & 15) >> 2;
-            int sectionIndex = chunk.getSectionIndex(cy);
-            var section = chunk.getSection(sectionIndex);
-
-            // TODO:
-            var container = (PalettedContainer<Holder<Biome>>) section.getBiomes();
-            container.set(biomeX, biomeY, biomeZ, biome);
+            // The cell (dx>>2, cy>>2, dz>>2), as before; written once per chunk by NoiseCaveGenerator,
+            // since 26.4 stores biomes per block and a cell is 64 of them. See BiomeCells.
+            biomeCells.set(dx, cy, dz, biome);
         }
     }
 

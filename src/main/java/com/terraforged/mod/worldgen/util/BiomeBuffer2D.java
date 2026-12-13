@@ -26,9 +26,9 @@ package com.terraforged.mod.worldgen.util;
 
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 
-public class BiomeBuffer2D implements BiomeResolver {
+public class BiomeBuffer2D implements NoiseBiomeResolver {
     public final Holder<Biome>[] biomeBuffer2D = create(4 * 4);
 
     public void set(int x, int z, Holder<Biome> biome) {

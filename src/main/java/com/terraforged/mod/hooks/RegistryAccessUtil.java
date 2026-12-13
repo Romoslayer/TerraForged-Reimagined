@@ -58,7 +58,7 @@ import java.util.Optional;
  */
 public class RegistryAccessUtil {
     private static final MethodHandle LOOKUP_PROVIDER_GETTER =
-            ReflectionUtil.field(RegistryOps.class, RegistryOps.RegistryInfoLookup.class);
+            ReflectionUtil.field(RegistryOps.class, HolderGetter.Provider.class);
 
     public static Optional<HolderLookup.Provider> getLookup(DynamicOps<?> ops) {
         if (!(ops instanceof RegistryOps<?> registryOps)) {
@@ -82,7 +82,7 @@ public class RegistryAccessUtil {
             // adapter below covers the datapack-load path, where they are not.
             if (lookup instanceof HolderLookup.Provider provider) return provider;
 
-            if (lookup instanceof RegistryOps.RegistryInfoLookup infoLookup) {
+            if (lookup instanceof HolderGetter.Provider infoLookup) {
                 return new InfoLookupProvider(infoLookup);
             }
 
@@ -95,7 +95,7 @@ public class RegistryAccessUtil {
     }
 
     /**
-     * Presents a {@link RegistryOps.RegistryInfoLookup} as a {@link HolderLookup.Provider}.
+     * Presents a {@link HolderGetter.Provider} (26.3: {@code RegistryOps.RegistryInfoLookup}) as a {@link HolderLookup.Provider}.
      *
      * <p>This is the case that matters during datapack loading: {@code RegistryDataLoader} builds ops
      * over an anonymous {@code RegistryInfoLookup} that is not a {@code RegistryAccess} and holds no
@@ -103,7 +103,7 @@ public class RegistryAccessUtil {
      * {@code RegistryAccess} yet. What it hands back per registry is a {@code HolderGetter}; see
      * {@link #asRegistryLookup} for turning that back into the registry.
      */
-    private record InfoLookupProvider(RegistryOps.RegistryInfoLookup lookup) implements HolderLookup.Provider {
+    private record InfoLookupProvider(HolderGetter.Provider lookup) implements HolderLookup.Provider {
         @Override
         public Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys() {
             // A RegistryInfoLookup answers lookups but cannot enumerate. Nothing in TerraForged asks

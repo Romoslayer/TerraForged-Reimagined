@@ -37,7 +37,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.registries.DataPackRegistryEvent;
+import net.neoforged.neoforge.registries.NewDatapackRegistryEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 import java.nio.file.Files;
@@ -54,7 +54,7 @@ import java.util.function.Consumer;
 public class TFNeoForge extends TerraForged {
     // Static on purpose: TerraForged's constructor declares the datapack registries (ModSetup) through
     // registerDataRegistry below, which runs before this subclass's instance fields are initialised.
-    private static final List<Consumer<DataPackRegistryEvent.NewRegistry>> DATA_REGISTRIES = new ArrayList<>();
+    private static final List<Consumer<NewDatapackRegistryEvent>> DATA_REGISTRIES = new ArrayList<>();
     private static final List<Consumer<RegisterEvent>> BUILT_INS = new ArrayList<>();
 
     public TFNeoForge(IEventBus modBus) {
@@ -74,7 +74,7 @@ public class TFNeoForge extends TerraForged {
 
     @Override
     public <T> void registerDataRegistry(ResourceKey<Registry<T>> key, Codec<T> codec) {
-        DATA_REGISTRIES.add(event -> event.dataPackRegistry(key, codec));
+        DATA_REGISTRIES.add(event -> event.worldRegistry(key, codec)); // 26.4: was dataPackRegistry; still unsynced
     }
 
     /**
@@ -92,7 +92,7 @@ public class TFNeoForge extends TerraForged {
         BUILT_INS.forEach(entry -> entry.accept(event));
     }
 
-    private static void onNewDataRegistries(DataPackRegistryEvent.NewRegistry event) {
+    private static void onNewDataRegistries(NewDatapackRegistryEvent event) {
         DATA_REGISTRIES.forEach(entry -> entry.accept(event));
     }
 

@@ -42,6 +42,9 @@ public class CarverChunk {
     /** Structure pieces that must not be undermined; see {@code StructureSpace#protectionBoxes}. */
     public java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> protection = java.util.List.of();
 
+    /** The cave biome cells this chunk's caves wrote, applied once all cave layers have run. */
+    public com.terraforged.mod.worldgen.util.BiomeCells biomeCells;
+
     public CarverChunk reset() {
         cached = null;
         return this;

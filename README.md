@@ -1,7 +1,7 @@
 # TerraForged Reimagined
 
 An unofficial port of [TerraForged](https://www.curseforge.com/minecraft/mc-mods/terraforged) to
-**Minecraft 26.3**, for **Fabric**, **NeoForge** and **Forge**. (The `main` branch is Minecraft 26.2.) It
+**Minecraft 26.4**, for **Fabric**, **NeoForge** and **Forge**. (The `main` branch is Minecraft 26.2.) It
 replaces the overworld generator with large-scale, erosion-shaped landscapes: continents, mountain
 ranges, river networks and climate-driven biome placement.
 
@@ -26,13 +26,13 @@ with your seed, the coordinates, and your mod list.
 
 ## Requirements
 
-- Minecraft 26.3 and Java 25
-- **Fabric:** Fabric Loader 0.19.5 or newer, and Fabric API
-- **NeoForge:** NeoForge for 26.3
-- **Forge:** Forge 66 (Minecraft Forge for 26.3)
+- Minecraft 26.4 and Java 25
+- **Fabric:** Fabric Loader 0.20.1 or newer, and Fabric API
+- **NeoForge:** NeoForge for 26.4
+- **Forge:** Forge 67 (Minecraft Forge for 26.4)
 
 All three loaders generate the same world. Other Minecraft versions have their own branches: `main`
-(26.2), `1.21.1` and `1.20.1`; CurseForge has files for each.
+(26.2), `26.3`, `1.21.1` and `1.20.1`; CurseForge has files for each.
 
 ## Usage
 
@@ -99,7 +99,7 @@ This port is based on the source code of TerraForged's last development branch (
 Minecraft 1.19 on Forge). The last TerraForged release on CurseForge is 0.3.1-ALPHA-2, for Minecraft
 1.18.2.
 
-- **Minecraft versions and loaders.** Runs on Minecraft 26.3 (this branch), 26.2 (`main`), 1.21.1 and 1.20.1,
+- **Minecraft versions and loaders.** Runs on Minecraft 26.4 (this branch), 26.3, 26.2 (`main`), 1.21.1 and 1.20.1,
   with Fabric, NeoForge or Forge. The original supports Forge only, up to Minecraft 1.18.2.
 - **Rebuilt terrain engine.** The 0.3.x code depended on a library whose source and published builds
   no longer exist. It was rebuilt from a surviving older fork and from the code that calls it. As a
@@ -128,8 +128,8 @@ Minecraft 1.19 on Forge). The last TerraForged release on CurseForge is 0.3.1-AL
 
 This builds all three loaders from the same sources: the Fabric jar in `build/libs/`, the NeoForge jar in
 `neoforge/build/libs/` and the Forge jar in `forge/build/libs/`. To have each build copied into a
-Minecraft instance, set `terraforged.deploy.fabric.26.3`, `terraforged.deploy.neoforge.26.3` or
-`terraforged.deploy.forge.26.3` to that instance's `mods` folder in your user-level
+Minecraft instance, set `terraforged.deploy.fabric.26.4`, `terraforged.deploy.neoforge.26.4` or
+`terraforged.deploy.forge.26.4` to that instance's `mods` folder in your user-level
 `~/.gradle/gradle.properties`.
 
 ## Credits

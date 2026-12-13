@@ -48,7 +48,6 @@ public class VanillaGen {
     protected final Aquifer.FluidStatus fluidStatus1;
     protected final Aquifer.FluidStatus fluidStatus2;
     protected final Aquifer.FluidPicker globalFluidPicker;
-    protected final NoiseGeneratorSettings surfaceSettings;
 
     public VanillaGen(BiomeSource biomeSource, VanillaGen other) {
         this(biomeSource, other.settings, other.fluidStatus2.fluidLevel());
@@ -72,22 +71,12 @@ public class VanillaGen {
         this.fluidStatus2 = new Aquifer.FluidStatus(seaLevel, settings.value().defaultFluid());
         this.globalFluidPicker = (x, y, z) -> y < lavaLevel ? fluidStatus1 : fluidStatus2;
         this.vanillaGenerator = new NoiseBasedChunkGenerator(biomeSource, settings);
-
-        // A NoiseChunk reads its settings only to build an aquifer, which surface building never touches;
-        // without this each chunk's surface pass would construct one for nothing.
-        var s = settings.value();
-        this.surfaceSettings = new NoiseGeneratorSettings(s.noiseSettings(), s.defaultBlock(), s.defaultFluid(),
-                s.noiseRouter(), s.materialRule(), s.spawnTarget(), s.seaLevel(), s.disableMobGeneration(),
-                Optional.empty(), s.useLegacyRandomSource(), s.debugFunctions());
+        // 26.4: the surface pass no longer builds a noise chunk, so the aquifer-free copy of the settings
+        // it used to build one with is gone (see SurfaceDecorator).
     }
 
     public Holder<NoiseGeneratorSettings> getSettings() {
         return settings;
-    }
-
-    /** The overworld settings with aquifers switched off, for the surface pass's noise chunk. */
-    public NoiseGeneratorSettings getSurfaceSettings() {
-        return surfaceSettings;
     }
 
     public Aquifer.FluidPicker getGlobalFluidPicker() {

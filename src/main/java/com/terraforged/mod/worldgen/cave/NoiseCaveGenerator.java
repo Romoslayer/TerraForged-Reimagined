@@ -65,6 +65,7 @@ public class NoiseCaveGenerator {
         carver.terrainData = generator.getChunkData(seed, chunk.getPos());
         carver.protection = StructureSpace.protectionBoxes(chunk, structures);
         carver.mask = caveBreachNoise;
+        carver.biomeCells = com.terraforged.mod.worldgen.util.BiomeCells.batch(chunk);
 
         for (var config : caves) {
             carver.modifier = getModifier(config);
@@ -72,6 +73,9 @@ public class NoiseCaveGenerator {
             NoiseCaveCarver.carve(seed, chunk, carver, generator, config);
         }
 
+        // Later layers overwrote earlier ones' cells, as they did when each wrote straight to the chunk.
+        carver.biomeCells.flush();
+        carver.biomeCells = null;
         pool.restore(carver);
     }
 
