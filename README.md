@@ -32,7 +32,7 @@ with your seed, the coordinates, and your mod list.
 - **Forge:** Forge 47 (Minecraft Forge for 1.20.1)
 
 All three loaders generate the same world. Other Minecraft versions have their own branches: `main` (26.2),
-`26.3` and `1.21.1`; CurseForge has files for each.
+`26.3`, `26.4` and `1.21.1`; CurseForge has files for each.
 
 ## Usage
 
@@ -99,7 +99,7 @@ This port is based on the source code of TerraForged's last development branch (
 Minecraft 1.19 on Forge). The last TerraForged release on CurseForge is 0.3.1-ALPHA-2, for Minecraft
 1.18.2.
 
-- **Minecraft versions and loaders.** Runs on Minecraft 26.2 (`main`), 26.3, 1.21.1 and 1.20.1 (this branch),
+- **Minecraft versions and loaders.** Runs on Minecraft 26.2 (`main`), 26.3, 26.4, 1.21.1 and 1.20.1 (this branch),
   with Fabric, NeoForge or Forge. The original supports Forge only, up to Minecraft 1.18.2.
 - **Rebuilt terrain engine.** The 0.3.x code depended on a library whose source and published builds
   no longer exist. It was rebuilt from a surviving older fork and from the code that calls it. As a
