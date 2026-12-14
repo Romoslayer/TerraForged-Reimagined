@@ -56,6 +56,9 @@ public class TFCommands {
         dispatcher.register(getLocateTerrainCommand());
     }
 
+    /** The search never goes past this many regions, so a larger radius cannot be searched (it used to hang). */
+    private static final int MAX_RADIUS = 100;
+
     private static LiteralArgumentBuilder<CommandSourceStack> root(String name) {
         return Commands.literal(name).requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
     }
@@ -63,7 +66,7 @@ public class TFCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> getLocateTerrainCommand() {
         return root("locateterrain")
                 .then(Arg.terrainType()
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, MAX_RADIUS))
                                 .executes(c -> locate(c, true)))
                         .executes(c -> locate(c, false)));
     }
@@ -85,7 +88,7 @@ public class TFCommands {
             result = text("Invalid terrain: " + name).withStyle(ChatFormatting.RED);
         } else {
             int seed = generator.getSeed();
-            int maxRadius = Math.min(100, radius + 50);
+            int maxRadius = Math.min(MAX_RADIUS, radius + 50);
             long pos = generator.getNoiseGenerator().find(seed, at.getX(), at.getZ(), radius, maxRadius, terrain);
 
             if (pos == 0L) {

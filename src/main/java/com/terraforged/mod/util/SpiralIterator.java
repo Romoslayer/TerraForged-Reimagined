@@ -51,7 +51,9 @@ public class SpiralIterator {
     }
 
     public boolean hasNext() {
-        return i + 1 < maxIndex || radius < maxRadius;
+        // Done once past maxRadius. A start radius above the maximum used to hang here: next() cannot
+        // advance past it, so the caller looped forever. Starts at or below the maximum are unaffected.
+        return radius <= maxRadius && (i + 1 < maxIndex || radius < maxRadius);
     }
 
     public long next() {
