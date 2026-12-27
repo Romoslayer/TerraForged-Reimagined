@@ -230,7 +230,11 @@ public final class SettingsSerializer {
         if (type == float.class || type == Float.class) return element.getAsFloat();
         if (type == double.class || type == Double.class) return element.getAsDouble();
         if (type == long.class || type == Long.class) return element.getAsLong();
-        if (type == boolean.class || type == Boolean.class) return element.getAsBoolean();
+        if (type == boolean.class || type == Boolean.class) {
+            // NBT stores booleans as bytes, so they come back as 1/0 after a reload
+            String value = element.getAsString();
+            return value.equals("1") || value.equalsIgnoreCase("true");
+        }
         if (type == String.class) return element.getAsString();
         if (type.isEnum()) return Enum.valueOf((Class) type, element.getAsString());
         throw new IllegalArgumentException("Unsupported setting type " + type);
