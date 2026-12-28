@@ -34,9 +34,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Applies the preset named in {@code config/terraforged/default_preset.txt} to a new dedicated-server
- * world, the way the create-world screen applies it in single-player. See
- * {@link ServerDatapackHook#applyDefaultPreset}.
+ * Gives a new dedicated-server world TerraForged's dimensions where vanilla's default level-type stands
+ * for them, and applies the preset named in {@code config/terraforged/default_preset.txt}, the way the
+ * create-world screen applies it in single-player. See {@link ServerDatapackHook#createDimensions}.
  *
  * <p>{@code createDimensions} turns {@code level-type} into the world's dimensions, and the server calls
  * it only when it creates a world, so existing worlds are never touched.
@@ -44,7 +44,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(DedicatedServerProperties.class)
 public class MixinDedicatedServerProperties {
     @Inject(method = "createDimensions", at = @At("RETURN"), cancellable = true)
-    private void terraforged$applyPreset(RegistryAccess registries, CallbackInfoReturnable<WorldDimensions> cir) {
-        cir.setReturnValue(ServerDatapackHook.applyDefaultPreset(registries, cir.getReturnValue()));
+    private void terraforged$createDimensions(RegistryAccess registries, CallbackInfoReturnable<WorldDimensions> cir) {
+        cir.setReturnValue(ServerDatapackHook.createDimensions(registries, cir.getReturnValue()));
     }
 }

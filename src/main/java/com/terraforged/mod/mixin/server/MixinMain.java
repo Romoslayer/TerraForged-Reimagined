@@ -37,8 +37,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Dedicated-server startup: puts TerraForged's datapack into a new world whose {@code level-type} is
- * TerraForged's, before vanilla first configures the world's datapacks. See {@link ServerDatapackHook}.
+ * Dedicated-server startup: puts TerraForged's datapack into a new world that is to be TerraForged's,
+ * before vanilla first configures the world's datapacks. See {@link ServerDatapackHook}.
  *
  * <p>On 1.20.1 {@code loadOrCreateConfig} is handed the world itself, whose data configuration is null
  * exactly when the world is new. The pack repository is only scanned later, in
@@ -56,7 +56,7 @@ public class MixinMain {
             PackRepository packRepository,
             CallbackInfoReturnable<WorldLoader.InitConfig> cir
     ) {
-        ServerDatapackHook.writePresetConfigIfMissing();
+        ServerDatapackHook.writeConfigsIfMissing();
         if (access.getDataConfiguration() == null) {
             ServerDatapackHook.setWorldDatapackDir(access.getLevelPath(LevelResource.DATAPACK_DIR));
             ServerDatapackHook.installForNewWorld(properties, safeMode);
