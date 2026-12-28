@@ -40,8 +40,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Dedicated-server startup: puts TerraForged's datapack into a new world whose {@code level-type} is
- * TerraForged's, before vanilla first configures the world's datapacks. See {@link ServerDatapackHook}.
+ * Dedicated-server startup: puts TerraForged's datapack into a new world that is to be TerraForged's,
+ * before vanilla first configures the world's datapacks. See {@link ServerDatapackHook}.
  *
  * <p>{@code main} opens the world, builds its pack repository from it, then calls
  * {@code loadOrCreateConfig}, whose {@code levelDataTag} is null exactly when the world is new. The
@@ -71,7 +71,7 @@ public class MixinMain {
             PackRepository packRepository,
             CallbackInfoReturnable<WorldLoader.InitConfig> cir
     ) {
-        ServerDatapackHook.writePresetConfigIfMissing();
+        ServerDatapackHook.writeConfigsIfMissing();
         if (levelDataTag == null) {
             ServerDatapackHook.installForNewWorld(properties, safeMode);
         }

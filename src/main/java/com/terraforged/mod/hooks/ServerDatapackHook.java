@@ -32,6 +32,8 @@ import com.terraforged.mod.worldgen.GeneratorPreset;
 import com.terraforged.mod.worldgen.datapack.DataPackExporter;
 import com.terraforged.mod.worldgen.settings.DimensionOverrides;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.dedicated.Settings;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import org.jetbrains.annotations.Nullable;
@@ -41,12 +43,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
 
 /**
- * Gives a new dedicated-server world TerraForged's datapack when {@code server.properties} asks for a
- * TerraForged world type.
+ * Makes a new dedicated-server world a TerraForged world, and gives it TerraForged's datapack.
+ *
+ * <p>That happens when {@code level-type} in {@code server.properties} is a TerraForged world type, and
+ * also when it is vanilla's default, {@code minecraft:normal}: Minecraft writes that value itself, so on
+ * a server whose owner only installed the mod it does not mean that vanilla terrain was asked for.
+ * {@link ServerConfig} has the switch that turns the second case off. Any other level-type is left alone.
  *
  * <p>The world type is a world preset in that datapack. On a client the create-world screen copies the
  * pack into the new world (see {@link DatapackHook}); a dedicated server has no such screen, so
@@ -68,7 +75,12 @@ public final class ServerDatapackHook {
     private static final String PRESET_PREFIX = TerraForged.MODID + ":";
     private static final String PRESET_DIR = "data/" + TerraForged.MODID + "/worldgen/world_preset/";
 
+    // What vanilla's DedicatedServerProperties resolves to its normal world type.
+    private static final Set<String> VANILLA_DEFAULT = Set.of("minecraft:normal", "normal", "default");
+
     private static @Nullable Path worldDatapackDir;
+    // Set for a new world whose level-type is vanilla's default and which is to be TerraForged's instead.
+    private static boolean replaceVanillaDefault;
 
     private ServerDatapackHook() {
     }
@@ -79,45 +91,74 @@ public final class ServerDatapackHook {
     }
 
     /**
-     * Copies TerraForged's datapack into the world being created, if its level-type is one of
-     * TerraForged's presets. Call only for a world that has no level data yet.
+     * Copies TerraForged's datapack into the world being created, if it is to be a TerraForged world.
+     * Call only for a world that has no level data yet.
      */
     public static void installForNewWorld(Settings<?> properties, boolean safeMode) {
         String levelType = levelType(properties);
-        if (!levelType.startsWith(PRESET_PREFIX)) {
+        if (levelType.startsWith(PRESET_PREFIX)) {
+            installDatapack(levelType, safeMode);
             return;
         }
 
+        if (!VANILLA_DEFAULT.contains(levelType)) {
+            return;
+        }
+
+        if (!ServerConfig.terraForgedByDefault()) {
+            TerraForged.LOG.info("Creating a vanilla world for level-type {}: {} is false in {}",
+                    levelType, ServerConfig.TERRAFORGED_BY_DEFAULT, ServerConfig.FILE);
+            return;
+        }
+
+        // Only if the pack is there: without it the world type does not exist, and the world stays vanilla.
+        replaceVanillaDefault = installDatapack(TerraForged.WORLD_PRESET.toString(), safeMode);
+        if (replaceVanillaDefault) {
+            TerraForged.LOG.info("Creating a TerraForged world for level-type {}. For vanilla terrain, set {}=false in {} before the world is created",
+                    levelType, ServerConfig.TERRAFORGED_BY_DEFAULT, ServerConfig.FILE);
+        }
+    }
+
+    /** Returns whether the new world has TerraForged's datapack afterwards. */
+    private static boolean installDatapack(String levelType, boolean safeMode) {
         if (safeMode) {
             TerraForged.LOG.warn("Safe mode loads only vanilla's datapack, so level-type {} cannot be used", levelType);
-            return;
+            return false;
         }
 
         Path dir = worldDatapackDir;
         if (dir == null) {
             TerraForged.LOG.error("Could not find the world's datapacks folder; level-type {} will not resolve", levelType);
-            return;
+            return false;
         }
 
         if (hasTerraForgedPack(dir)) {
             TerraForged.LOG.info("The new world already has a TerraForged datapack in {}", dir);
-            return;
+            return true;
         }
 
         try {
             Files.createDirectories(dir);
         } catch (IOException e) {
             TerraForged.LOG.error("Could not create {}; level-type {} will not resolve", dir, levelType, e);
-            return;
+            return false;
         }
 
         DataPackExporter.createWorldDatapack(dir);
 
         if (Files.exists(dir.resolve(DataPackExporter.PACK_FILE_NAME))) {
             TerraForged.LOG.info("Added TerraForged's datapack to the new world for level-type {}", levelType);
-        } else {
-            TerraForged.LOG.error("Failed to write TerraForged's datapack to {}; level-type {} will not resolve", dir, levelType);
+            return true;
         }
+
+        TerraForged.LOG.error("Failed to write TerraForged's datapack to {}; level-type {} will not resolve", dir, levelType);
+        return false;
+    }
+
+    /** Writes the server's config files, with explanations, where they do not exist yet. */
+    public static void writeConfigsIfMissing() {
+        writePresetConfigIfMissing();
+        ServerConfig.writeIfMissing();
     }
 
     /**
@@ -125,7 +166,7 @@ public final class ServerDatapackHook {
      * not exist yet, so a server owner can find the setting. The file is the same one single-player's
      * "Set As Default" writes.
      */
-    public static void writePresetConfigIfMissing() {
+    private static void writePresetConfigIfMissing() {
         var file = Presets.defaultFile();
         if (Files.exists(file)) {
             return;
@@ -135,9 +176,8 @@ public final class ServerDatapackHook {
         var lines = List.of(
                 "# TerraForged: the settings preset new TerraForged worlds start from.",
                 "#",
-                "# On a dedicated server it applies when a world is first created with",
-                "# level-type=terraforged\\:normal in server.properties. Existing worlds keep the settings",
-                "# they were made with, so changing this later does not change them.",
+                "# On a dedicated server it applies when a TerraForged world is first created. Existing worlds",
+                "# keep the settings they were made with, so changing this later does not change them.",
                 "#",
                 "# Write one preset name on the line below. Names are not case-sensitive, and the",
                 "# \"TerraForged - \" prefix can be left out (\"huge biomes\" works).",
@@ -157,11 +197,29 @@ public final class ServerDatapackHook {
     }
 
     /**
+     * The dimensions of a new world: {@code dimensions}, which vanilla made from {@code level-type}, or
+     * TerraForged's if {@link #installForNewWorld} decided so, with the configured preset applied.
+     */
+    public static WorldDimensions createDimensions(RegistryAccess registries, WorldDimensions dimensions) {
+        if (replaceVanillaDefault) {
+            var preset = registries.lookupOrThrow(Registries.WORLD_PRESET)
+                    .get(ResourceKey.create(Registries.WORLD_PRESET, TerraForged.WORLD_PRESET));
+            if (preset.isPresent()) {
+                dimensions = preset.get().value().createWorldDimensions();
+            } else {
+                // The pack is in the world but was not loaded, e.g. listed in initial-disabled-packs.
+                TerraForged.LOG.warn("World type {} is not loaded; the new world is vanilla", TerraForged.WORLD_PRESET);
+            }
+        }
+        return applyDefaultPreset(registries, dimensions);
+    }
+
+    /**
      * Applies the preset named in {@code default_preset.txt} to a new world's dimensions, if the world
      * is TerraForged's, the way the create-world screen applies it in single-player. Default needs no
      * change: the world preset already builds the default generator.
      */
-    public static WorldDimensions applyDefaultPreset(RegistryAccess registries, WorldDimensions dimensions) {
+    private static WorldDimensions applyDefaultPreset(RegistryAccess registries, WorldDimensions dimensions) {
         if (!(dimensions.overworld() instanceof Generator)) {
             return dimensions;
         }
