@@ -42,17 +42,27 @@ a preview map, and built-in and user presets. Settings are saved with the world.
 
 ## Dedicated servers
 
-Install the mod on the server and set the world type in `server.properties` **before the server first
-creates its world**:
+Install the mod on the server **before the server first creates its world**, then start it. New worlds are
+TerraForged worlds: there is nothing to set in `server.properties`. On that first start the mod copies its
+datapack into the new world (`world/datapacks/TerraForged-v0.2.zip`) and the server loads it, the same
+datapack the create-world screen puts into a single-player world. A world created in single-player can also
+be copied to the server as it is.
+
+This applies when `level-type` is `minecraft:normal`, the value Minecraft writes there itself. (Before
+0.4.5 it had to be set to `terraforged\:normal`, which still works.) Any other `level-type`, such as flat or
+another mod's, is used as it is.
+
+### Vanilla worlds with the mod installed
+
+To have `minecraft:normal` mean vanilla terrain again, set this in
+`config/terraforged/dedicated_server.properties` before the world is created:
 
 ```
-level-type=terraforged\:normal
+terraforged-by-default=false
 ```
 
-Then start the server. On that first start the mod copies its datapack into the new world
-(`world/datapacks/TerraForged-v0.2.zip`) and the server loads it, the same datapack the create-world screen
-puts into a single-player world. A world created in single-player can also be copied to the server as it
-is.
+The first server start writes that file, but creates the world too. To set it before then, create the file
+yourself with that one line.
 
 ### Presets
 
@@ -72,9 +82,9 @@ exist yet. It is the same file single-player's "Set As Default" writes.
 
 ### Existing worlds
 
-The level-type and the preset are only read when a world is created: an existing world keeps the world
-type and settings it was made with. To switch a server to TerraForged or to another preset, delete its
-world folder (`world`, unless `level-name` says otherwise) or set a new `level-name`, then start it.
+The level-type, the off switch and the preset are only read when a world is created: an existing world keeps
+the world type and settings it was made with. To switch a server to TerraForged or to another preset, delete
+its world folder (`world`, unless `level-name` says otherwise) or set a new `level-name`, then start it.
 
 Worlds set up by hand for 0.4.2 and older keep working as they are. If a new world already has the datapack
 copied in by hand, the mod leaves it and does not add a second copy.
